@@ -1,0 +1,26 @@
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.venv/
+venv/
+.env
+
+# Raw large datasets (re-fetched via etl/fetch_online_data.py or local Kaggle downloads)
+archive (2)/
+archive (3)/
+Premleg_23_24/
+premier_league_matches_2021-22_to_2023-24.csv
+data/raw/
+OffTheBall_Landing_dashboard-main/
+
+# Node / Frontend
+frontend/node_modules/
+frontend/dist/
+frontend/.env
+
+# OS / IDE
+.DS_Store
+Thumbs.db
+.kilo/
