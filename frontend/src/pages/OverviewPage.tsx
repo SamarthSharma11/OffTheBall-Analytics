@@ -12,7 +12,7 @@ import {
   Users,
   Zap,
 } from 'lucide-react';
-import { api, formatDelta, formatEur, getRecentlyViewed } from '../api';
+import { API_BASE, api, formatDelta, formatEur, getRecentlyViewed } from '../api';
 import type { OverviewData } from '../types';
 
 function MetricCard({
@@ -77,7 +77,7 @@ export function OverviewPage() {
       <div className="dashboard-content">
         <div className="error-banner">
           <strong>Could not reach the OffTheBall API</strong>
-          <p>{error} — Make sure FastAPI is running on port 8000.</p>
+          <p>{error} — Target endpoint: {API_BASE}</p>
         </div>
       </div>
     );

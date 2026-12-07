@@ -16,9 +16,19 @@ const isLocalhost =
   typeof window !== 'undefined' &&
   (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1');
 
-const API_BASE =
-  import.meta.env.VITE_API_BASE_URL ||
-  (isLocalhost ? 'http://localhost:8000/api/v1' : 'https://offtheball-analytics.onrender.com/api/v1');
+function resolveApiBase(): string {
+  const raw = (import.meta.env.VITE_API_BASE_URL || '').trim();
+  let sanitized = raw.replace(/^https?:\/\/(https?:\/\/)+/i, '$1').replace(/\/+$/, '');
+  if (sanitized && !/^https?:\/\//i.test(sanitized)) {
+    sanitized = `https://${sanitized}`;
+  }
+  if (sanitized && (isLocalhost || !sanitized.includes('localhost'))) {
+    return sanitized;
+  }
+  return isLocalhost ? 'http://localhost:8000/api/v1' : 'https://offtheball-analytics.onrender.com/api/v1';
+}
+
+export const API_BASE = resolveApiBase();
 
 async function getJson<T>(path: string): Promise<T> {
   const res = await fetch(`${API_BASE}${path}`);
