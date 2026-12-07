@@ -14,6 +14,7 @@ from sklearn.metrics import silhouette_score
 from sklearn.metrics.pairwise import cosine_similarity
 from sklearn.preprocessing import StandardScaler
 from sqlalchemy import delete
+from sqlalchemy.orm import joinedload
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 if str(BASE_DIR) not in sys.path:
@@ -21,7 +22,6 @@ if str(BASE_DIR) not in sys.path:
 
 from api.db import (  # noqa: E402
     ModelRun,
-    Player,
     PlayerCluster,
     PlayerSeasonStat,
     PlayerSimilarity,
@@ -82,7 +82,7 @@ def train_scouting_model() -> dict:
         # Take each player's latest season with >= 360 minutes (4 full matches)
         all_stats = (
             db.query(PlayerSeasonStat)
-            .join(Player)
+            .options(joinedload(PlayerSeasonStat.player))
             .filter(PlayerSeasonStat.minutes_played >= 360)
             .order_by(PlayerSeasonStat.season.desc())
             .all()

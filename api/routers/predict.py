@@ -1,6 +1,8 @@
 """ML prediction endpoints: /predict/value and /predict/match."""
 from __future__ import annotations
 
+import uuid
+
 import numpy as np
 import pandas as pd
 from fastapi import APIRouter, Depends, HTTPException, Query
@@ -84,9 +86,15 @@ def get_value_prediction(
 
 
 def _resolve_team_name(db: Session, raw: str) -> str:
-    by_id = db.query(Team).filter(Team.id == raw).first()
-    if by_id:
-        return by_id.name
+    try:
+        uuid.UUID(raw)
+        is_uuid = True
+    except ValueError:
+        is_uuid = False
+    if is_uuid:
+        by_id = db.query(Team).filter(Team.id == raw).first()
+        if by_id:
+            return by_id.name
     canon = normalize_team(raw)
     if canon:
         by_name = db.query(Team).filter(Team.name == canon).first()

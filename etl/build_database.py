@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 import sys
+import uuid
 from datetime import date
 from pathlib import Path
 from typing import Any, Dict, Optional
@@ -67,9 +68,8 @@ def _ensure_team(db, team_cache: Dict[str, Team], raw_name: Optional[str]) -> Op
     if canon in team_cache:
         return team_cache[canon]
     short, founded = CANONICAL_TEAMS.get(canon, (canon[:3].upper(), None))
-    team = Team(name=canon, short_name=short, founded_year=founded)
+    team = Team(id=str(uuid.uuid4()), name=canon, short_name=short, founded_year=founded)
     db.add(team)
-    db.flush()
     team_cache[canon] = team
     return team
 
@@ -498,10 +498,10 @@ def run_etl(reset: bool = True) -> dict:
         team_cache: Dict[str, Team] = {t.name: t for t in db.query(Team).all()}
         for canon, (short, founded) in CANONICAL_TEAMS.items():
             if canon not in team_cache:
-                t = Team(name=canon, short_name=short, founded_year=founded)
+                t = Team(id=str(uuid.uuid4()), name=canon, short_name=short, founded_year=founded)
                 db.add(t)
-                db.flush()
                 team_cache[canon] = t
+        db.flush()
 
         print("Loading Transfermarkt lookups...")
         pid_meta, name_to_pids, vals_by_pid = load_transfermarkt_lookup()
@@ -584,6 +584,7 @@ def run_etl(reset: bool = True) -> dict:
 
                 if key not in player_records:
                     p = Player(
+                        id=str(uuid.uuid4()),
                         full_name=tm_info.get("full_name") or rec["full_name"],
                         position=rec["position"] or tm_info.get("position") or "MID",
                         current_team_id=team_obj.id if team_obj else None,
@@ -592,7 +593,6 @@ def run_etl(reset: bool = True) -> dict:
                         source_ref=f"tm:{tm_pid}" if tm_pid else f"pl:{key}",
                     )
                     db.add(p)
-                    db.flush()
                     player_records[key] = p
                 else:
                     p = player_records[key]

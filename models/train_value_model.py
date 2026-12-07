@@ -16,6 +16,7 @@ from sklearn.metrics import mean_absolute_error, mean_squared_error, r2_score
 from sklearn.model_selection import train_test_split
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import OneHotEncoder, StandardScaler
+from sqlalchemy.orm import joinedload
 from xgboost import XGBRegressor
 
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -125,7 +126,7 @@ def train_value_models() -> dict:
         for t in sorted(transfers, key=lambda x: x.season):
             latest_transfer[t.player_id] = t.market_value_eur
 
-        stats = db.query(PlayerSeasonStat).join(Player).all()
+        stats = db.query(PlayerSeasonStat).options(joinedload(PlayerSeasonStat.player)).all()
         for s in stats:
             if s.minutes_played < 270:
                 continue

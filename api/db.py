@@ -20,6 +20,7 @@ from sqlalchemy import (
     Integer,
     String,
     UniqueConstraint,
+    Uuid,
     create_engine,
 )
 from sqlalchemy.orm import DeclarativeBase, Session, relationship, sessionmaker
@@ -30,6 +31,12 @@ load_dotenv(BASE_DIR / ".env")
 DEFAULT_DB_PATH = BASE_DIR / "data" / "offtheball.db"
 DEFAULT_DB_PATH.parent.mkdir(parents=True, exist_ok=True)
 DATABASE_URL = os.getenv("DATABASE_URL", f"sqlite:///{DEFAULT_DB_PATH.as_posix()}")
+if DATABASE_URL.startswith("postgres://"):
+    DATABASE_URL = DATABASE_URL.replace("postgres://", "postgresql+psycopg2://", 1)
+elif DATABASE_URL.startswith("postgresql://"):
+    DATABASE_URL = DATABASE_URL.replace("postgresql://", "postgresql+psycopg2://", 1)
+
+UUID_TYPE = Uuid(as_uuid=False) if DATABASE_URL.startswith("postgresql") else String(36)
 
 connect_args = {"check_same_thread": False} if DATABASE_URL.startswith("sqlite") else {}
 engine = create_engine(DATABASE_URL, connect_args=connect_args, future=True)
@@ -51,7 +58,7 @@ class Base(DeclarativeBase):
 class Team(Base):
     __tablename__ = "teams"
 
-    id = Column(String(36), primary_key=True, default=_uuid)
+    id = Column(UUID_TYPE, primary_key=True, default=_uuid)
     name = Column(String(120), nullable=False, unique=True, index=True)
     short_name = Column(String(16), nullable=True)
     founded_year = Column(Integer, nullable=True)
@@ -67,10 +74,10 @@ class Player(Base):
         CheckConstraint("position IN ('GK','DEF','MID','FWD')", name="ck_players_position"),
     )
 
-    id = Column(String(36), primary_key=True, default=_uuid)
+    id = Column(UUID_TYPE, primary_key=True, default=_uuid)
     full_name = Column(String(160), nullable=False, index=True)
     position = Column(String(8), nullable=False)
-    current_team_id = Column(String(36), ForeignKey("teams.id"), nullable=True, index=True)
+    current_team_id = Column(UUID_TYPE, ForeignKey("teams.id"), nullable=True, index=True)
     date_of_birth = Column(Date, nullable=True)
     nationality = Column(String(80), nullable=True)
     source_ref = Column(String(160), nullable=True, unique=True)
@@ -88,10 +95,10 @@ class PlayerSeasonStat(Base):
         UniqueConstraint("player_id", "season", name="uq_pss_player_season"),
     )
 
-    id = Column(String(36), primary_key=True, default=_uuid)
-    player_id = Column(String(36), ForeignKey("players.id"), nullable=False, index=True)
+    id = Column(UUID_TYPE, primary_key=True, default=_uuid)
+    player_id = Column(UUID_TYPE, ForeignKey("players.id"), nullable=False, index=True)
     season = Column(String(16), nullable=False, index=True)
-    team_id = Column(String(36), ForeignKey("teams.id"), nullable=True)
+    team_id = Column(UUID_TYPE, ForeignKey("teams.id"), nullable=True)
     minutes_played = Column(Integer, nullable=False, default=0)
     goals = Column(Integer, nullable=False, default=0)
     assists = Column(Integer, nullable=False, default=0)
@@ -116,8 +123,8 @@ class Transfer(Base):
         UniqueConstraint("player_id", "season", name="uq_transfers_player_season"),
     )
 
-    id = Column(String(36), primary_key=True, default=_uuid)
-    player_id = Column(String(36), ForeignKey("players.id"), nullable=False, index=True)
+    id = Column(UUID_TYPE, primary_key=True, default=_uuid)
+    player_id = Column(UUID_TYPE, ForeignKey("players.id"), nullable=False, index=True)
     season = Column(String(16), nullable=False)
     market_value_eur = Column(Float, nullable=False)
     valuation_date = Column(Date, nullable=True)
@@ -134,11 +141,11 @@ class Match(Base):
         CheckConstraint("result IS NULL OR result IN ('H','D','A')", name="ck_matches_result"),
     )
 
-    id = Column(String(36), primary_key=True, default=_uuid)
+    id = Column(UUID_TYPE, primary_key=True, default=_uuid)
     season = Column(String(16), nullable=False, index=True)
     match_date = Column(Date, nullable=False, index=True)
-    home_team_id = Column(String(36), ForeignKey("teams.id"), nullable=False, index=True)
-    away_team_id = Column(String(36), ForeignKey("teams.id"), nullable=False, index=True)
+    home_team_id = Column(UUID_TYPE, ForeignKey("teams.id"), nullable=False, index=True)
+    away_team_id = Column(UUID_TYPE, ForeignKey("teams.id"), nullable=False, index=True)
     home_goals = Column(Integer, nullable=True)
     away_goals = Column(Integer, nullable=True)
     home_shots = Column(Integer, nullable=True)
@@ -162,7 +169,7 @@ class ModelRun(Base):
         ),
     )
 
-    id = Column(String(36), primary_key=True, default=_uuid)
+    id = Column(UUID_TYPE, primary_key=True, default=_uuid)
     model_type = Column(String(32), nullable=False, index=True)
     algorithm = Column(String(64), nullable=False)
     trained_at = Column(DateTime(timezone=True), nullable=False, default=_utcnow)
@@ -178,9 +185,9 @@ class PlayerCluster(Base):
         UniqueConstraint("player_id", "model_run_id", name="uq_player_cluster_run"),
     )
 
-    id = Column(String(36), primary_key=True, default=_uuid)
-    player_id = Column(String(36), ForeignKey("players.id"), nullable=False, index=True)
-    model_run_id = Column(String(36), ForeignKey("model_runs.id"), nullable=False, index=True)
+    id = Column(UUID_TYPE, primary_key=True, default=_uuid)
+    player_id = Column(UUID_TYPE, ForeignKey("players.id"), nullable=False, index=True)
+    model_run_id = Column(UUID_TYPE, ForeignKey("model_runs.id"), nullable=False, index=True)
     cluster_id = Column(Integer, nullable=False, index=True)
     cluster_label = Column(String(80), nullable=True)
     pca_x = Column(Float, nullable=True)
@@ -195,11 +202,11 @@ class PlayerSimilarity(Base):
         UniqueConstraint("player_id", "similar_player_id", "model_run_id", name="uq_similarity_pair_run"),
     )
 
-    id = Column(String(36), primary_key=True, default=_uuid)
-    player_id = Column(String(36), ForeignKey("players.id"), nullable=False, index=True)
-    similar_player_id = Column(String(36), ForeignKey("players.id"), nullable=False)
+    id = Column(UUID_TYPE, primary_key=True, default=_uuid)
+    player_id = Column(UUID_TYPE, ForeignKey("players.id"), nullable=False, index=True)
+    similar_player_id = Column(UUID_TYPE, ForeignKey("players.id"), nullable=False)
     similarity_score = Column(Float, nullable=False)
-    model_run_id = Column(String(36), ForeignKey("model_runs.id"), nullable=False)
+    model_run_id = Column(UUID_TYPE, ForeignKey("model_runs.id"), nullable=False)
     rank = Column(Integer, nullable=False)
     created_at = Column(DateTime(timezone=True), nullable=False, default=_utcnow)
 
