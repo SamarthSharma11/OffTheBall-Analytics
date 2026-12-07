@@ -52,7 +52,7 @@ function RadarChart({ profile }: { profile: Record<string, number> }) {
         return (
           <g key={ax.key}>
             <line x1={cx} y1={cy} x2={x2} y2={y2} stroke="#e1e7e0" strokeWidth="1" />
-            <text x={lx} y={ly} textAnchor="middle" fontSize="8" fill="#5e6b60" fontFamily="DM Mono, monospace">
+            <text x={lx} y={ly} textAnchor="middle" fontSize="9.5" fill="#5e6b60" fontFamily="DM Mono, monospace">
               {ax.label}
             </text>
           </g>
